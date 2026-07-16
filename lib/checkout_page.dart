@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'dart:html' as html;
+import 'package:url_launcher/url_launcher.dart';
 import 'data_transaksi.dart';
 
 class HalamanCheckout extends StatefulWidget {
@@ -18,10 +18,13 @@ class _HalamanCheckoutState extends State<HalamanCheckout> {
   String? _metodeBayar;
   String? _metodePengiriman;
 
-  void _prosesPesan() {
+  // Fungsi proses pesan menggunakan url_launcher (Tanpa dart:html)
+  Future<void> _prosesPesan() async {
     // Validasi input
     if (_namaController.text.isEmpty || _metodeBayar == null || _metodePengiriman == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Lengkapi semua data!")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Harap lengkapi semua data terlebih dahulu!")),
+      );
       return;
     }
 
@@ -33,9 +36,17 @@ class _HalamanCheckoutState extends State<HalamanCheckout> {
     Transaksi.tambahTransaksi(_namaController.text, daftarMenu, totalHarga, _metodeBayar!, "Pending");
 
     // 3. Format & Buka WA
-    final String pesan = "Halo Kasir, saya pesan:\nMenu: $daftarMenu\nTotal: Rp $totalHarga\nNama: ${_namaController.text}\nAlamat: ${_alamatController.text}";
-    final String url = "https://wa.me/6281344756135?text=${Uri.encodeComponent(pesan)}";
-    html.window.open(url, '_blank');
+    final String pesan = "Halo Kasir, saya pesan:\nMenu: $daftarMenu\nTotal: Rp $totalHarga\nNama: ${_namaController.text}\nAlamat: ${_alamatController.text}\nMetode: $_metodePengiriman - $_metodeBayar";
+    final Uri url = Uri.parse("https://wa.me/6281344756135?text=${Uri.encodeComponent(pesan)}");
+
+    // Membuka WhatsApp
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Gagal membuka WhatsApp")),
+      );
+    }
 
     // 4. Selesai
     widget.onCheckoutSuccess();
@@ -70,7 +81,7 @@ class _HalamanCheckoutState extends State<HalamanCheckout> {
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.green, padding: EdgeInsets.all(16)),
-                onPressed: _prosesPesan,
+                onPressed: _prosesPesan, // Tidak perlu () => karena sudah async
                 child: Text("BAYAR & KIRIM", style: TextStyle(color: Colors.white, fontSize: 16)),
               ),
             ),
