@@ -8,7 +8,7 @@ class KatalogPelanggan extends StatefulWidget {
 }
 
 class _KatalogPelangganState extends State<KatalogPelanggan> {
-  // Path diseragamkan ke 'gambar/nama_file.jpg'
+  // Daftar Menu
   final List<Map<String, dynamic>> menu = [
     {"nama": "Banana bomb", "harga": 15000, "gambar": "gambar/banana_bomb.jpg", "rating": "4.7"},
     {"nama": "Sate Ayam Madura", "harga": 20000, "gambar": "gambar/sate_ayam_madura.jpg", "rating": "4.9"},
@@ -24,11 +24,52 @@ class _KatalogPelangganState extends State<KatalogPelanggan> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Menu Resto"), backgroundColor: Colors.green),
+      appBar: AppBar(
+        title: Text("Menu Resto"),
+        backgroundColor: Colors.green,
+        actions: [
+          // Tombol Keranjang yang selalu muncul
+          IconButton(
+            icon: Stack(
+              children: [
+                Icon(Icons.shopping_cart),
+                if (keranjang.isNotEmpty)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      padding: EdgeInsets.all(2),
+                      decoration: BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                      child: Text('${keranjang.length}', style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+              ],
+            ),
+            onPressed: () {
+              if (keranjang.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Keranjang masih kosong!")));
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => HalamanCheckout(
+                      keranjang: keranjang,
+                      onCheckoutSuccess: () => setState(() => keranjang.clear()),
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
       body: GridView.builder(
         padding: EdgeInsets.all(10),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2, childAspectRatio: 0.75, crossAxisSpacing: 10, mainAxisSpacing: 10,
+          crossAxisCount: 2,
+          childAspectRatio: 0.75,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
         ),
         itemCount: menu.length,
         itemBuilder: (context, i) => Card(
@@ -36,9 +77,7 @@ class _KatalogPelangganState extends State<KatalogPelanggan> {
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HalamanDetail(produk: menu[i]))),
             child: Column(
               children: [
-                Expanded(
-                  child: Image.asset(menu[i]['gambar'], fit: BoxFit.cover, width: double.infinity),
-                ),
+                Expanded(child: Image.asset(menu[i]['gambar'], fit: BoxFit.cover, width: double.infinity)),
                 Padding(
                   padding: EdgeInsets.all(8),
                   child: Column(
@@ -48,6 +87,7 @@ class _KatalogPelangganState extends State<KatalogPelanggan> {
                       ElevatedButton(
                         onPressed: () {
                           setState(() => keranjang.add(menu[i]));
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${menu[i]['nama']} ditambahkan!"), duration: Duration(milliseconds: 500)));
                         },
                         child: Text("Tambah"),
                       )
